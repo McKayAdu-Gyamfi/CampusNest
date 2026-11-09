@@ -5,6 +5,7 @@ import Logo from "@/components/Logo";
 import { signInEmail, signOutApi } from "@/lib/auth";
 import { ApiError } from "@/lib/apiClient";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSessionConfirmed } from "@/lib/useSessionConfirmed";
 import { landingFor, ROUTES } from "@/lib/routes";
 
 /** `/admin/login`: staff only. No sign-up, no social sign-in, no hint about other roles. */
@@ -12,6 +13,7 @@ export default function AdminLogin() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, refetch } = useAuth();
+  const sessionConfirmed = useSessionConfirmed();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -20,7 +22,7 @@ export default function AdminLogin() {
 
   const from = (location.state as { from?: string } | null)?.from;
 
-  if (user?.id && user.role === "admin" && !busy) return <Navigate to={landingFor("admin", from)} replace />;
+  if (user?.id && user.role === "admin" && sessionConfirmed && !busy) return <Navigate to={landingFor("admin", from)} replace />;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

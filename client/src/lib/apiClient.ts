@@ -1,5 +1,14 @@
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:3000/api";
 
+/**
+ * Fired when the server rejects the session (401) on a normal request, so the app
+ * can drop its cached user instead of carrying on as someone who is no longer signed in.
+ * Not fired for /users/me (the app's own session check) or /auth/* (sign-in attempts).
+ */
+export const UNAUTHORIZED_EVENT = "campusnest:unauthorized";
+
+const reportsSessionLoss = (path: string) => !path.startsWith("/auth/") && !path.startsWith("/users/me");
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -39,6 +48,10 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
   });
 
   const body: ApiEnvelope<T> = await res.json().catch(() => ({ success: false }));
+
+  if (res.status === 401 && reportsSessionLoss(path) && typeof window !== "undefined") {
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
+  }
 
   if (!res.ok) {
     throw new ApiError(res.status, body.message || `Request failed (${res.status})`);

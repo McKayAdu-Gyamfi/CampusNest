@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import { getMe, signOutApi, type BackendUser } from "@/lib/auth";
-import { ApiError } from "@/lib/apiClient";
+import { ApiError, UNAUTHORIZED_EVENT } from "@/lib/apiClient";
+import { useToast } from "@/components/ui/toaster";
 
 export type FrontendRole = "student" | "manager" | "admin";
 
@@ -100,6 +101,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     refetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The server said our session is no longer valid (expired, signed out elsewhere,
+  // account suspended, ...): forget the user so protected pages send them to sign in
+  // instead of showing "Unauthorized" while the app still believes they're signed in.
+  const { toast } = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+  const hadUserRef = useRef(false);
+  hadUserRef.current = !!user?.id;
+  useEffect(() => {
+    const onUnauthorized = () => {
+      if (!hadUserRef.current) return;
+      hadUserRef.current = false;
+      setUser(null);
+      localStorage.removeItem(ROLE_CACHE_KEY);
+      toastRef.current("Your session has ended. Please sign in again.", "info");
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, []);
 
   const signOut = useCallback(async () => {

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { signUpStudent, signInEmail, registerManager } from "@/lib/auth";
 import { ApiError } from "@/lib/apiClient";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSessionConfirmed } from "@/lib/useSessionConfirmed";
 import { getInitials } from "@/lib/utils";
 import { useComingSoon } from "@/contexts/ComingSoonContext";
 import { authPath, landingFor, ROUTES } from "@/lib/routes";
@@ -39,6 +40,7 @@ export default function Login({ role, mode: authMode }: LoginProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, refetch } = useAuth();
+  const sessionConfirmed = useSessionConfirmed();
   const from = (location.state as { from?: string } | null)?.from;
   const { showComingSoon } = useComingSoon();
 
@@ -117,6 +119,11 @@ export default function Login({ role, mode: authMode }: LoginProps) {
 
   // Already signed in: there's nothing to do here. (Not while submitting, so a
   // new student still gets to the avatar step.)
+  // A user held in memory may be stale (the server can have dropped the session), so
+  // confirm with the server before sending anyone into the app.
+  if (user?.id && !sessionConfirmed && step !== "avatar" && !isSubmitting) {
+    return <div className="flex h-screen w-full items-center justify-center bg-background"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  }
   if (user?.id && step !== "avatar" && !isSubmitting) {
     return <Navigate to={landingFor(user.role, from)} replace />;
   }
