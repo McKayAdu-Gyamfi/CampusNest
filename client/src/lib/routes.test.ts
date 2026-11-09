@@ -41,8 +41,8 @@ describe("roleOfPath", () => {
 
 describe("authPath", () => {
   it("has one sign-in and sign-up page per self-service role", () => {
-    expect(authPath("student", "signin")).toBe("/login");
-    expect(authPath("student", "signup")).toBe("/signup");
+    expect(authPath("student", "signin")).toBe("/student/login");
+    expect(authPath("student", "signup")).toBe("/student/signup");
     expect(authPath("manager", "signin")).toBe("/manager/login");
     expect(authPath("manager", "signup")).toBe("/manager/signup");
   });

@@ -124,8 +124,8 @@ export default function App() {
         </Route>
 
         {/* ── Sign in / sign up: one page per role ── */}
-        <Route path="login" element={<Login key="student" role="student" mode="signin" />} />
-        <Route path="signup" element={<Login key="student" role="student" mode="signup" />} />
+        <Route path="student/login" element={<Login key="student" role="student" mode="signin" />} />
+        <Route path="student/signup" element={<Login key="student" role="student" mode="signup" />} />
         <Route path="manager/login" element={<Login key="manager" role="manager" mode="signin" />} />
         <Route path="manager/signup" element={<Login key="manager" role="manager" mode="signup" />} />
         <Route path="forgot-password" element={<ForgotPassword />} />

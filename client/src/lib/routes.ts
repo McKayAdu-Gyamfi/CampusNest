@@ -24,8 +24,8 @@ export const ROUTES = {
     checkout: "/checkout",
     payment: "/checkout/payment",
     confirmation: "/checkout/confirmation",
-    login: "/login",
-    signup: "/signup",
+    login: "/student/login",
+    signup: "/student/signup",
     // Shared by students and managers (`?role=manager` returns to the manager sign-in).
     forgotPassword: "/forgot-password",
     resetPassword: "/reset-password",
@@ -104,6 +104,8 @@ export function landingFor(role: FrontendRole, from?: unknown): string {
 
 /** Old URLs that still work: they redirect to the canonical one. (`/manager` and `/admin` redirect via their index routes.) */
 export const LEGACY_REDIRECTS: { from: string; to: string }[] = [
+  { from: "/login", to: ROUTES.student.login },
+  { from: "/signup", to: ROUTES.student.signup },
   { from: "/manage-bookings", to: ROUTES.student.bookings },
   { from: "/manage-bookings/:id", to: "/bookings/:id" },
   { from: "/live-preview", to: ROUTES.student.tour },

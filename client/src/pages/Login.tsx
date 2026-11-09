@@ -18,13 +18,8 @@ const AVATARS = [
   "#D6A327", "#4F5051", "#A16956", "#6C9482"
 ];
 
-const ROLES = [
-  { id: "student", label: "Student", icon: BookOpen },
-  { id: "manager", label: "Manager", icon: Shield },
-] as const;
-
 interface LoginProps {
-  /** Which sign-in page this is: `/login`, `/manager/login`, ... */
+  /** Which sign-in page this is: `/student/login`, `/manager/login`, ... */
   role: "student" | "manager";
   mode: "signin" | "signup";
 }
@@ -162,29 +157,7 @@ export default function Login({ role, mode: authMode }: LoginProps) {
               </div>
             </div>
 
-            {/* Role Selector */}
-            <div className="flex items-center bg-[#EFE9DD] rounded-full p-1 mb-6 w-full">
-              {ROLES.map((r) => {
-                const Icon = r.icon;
-                const isActive = role === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => switchRole(r.id)}
-                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-bold transition-all cursor-pointer ${
-                      isActive ? "bg-white text-[#463C38] shadow-sm" : "text-[#8C8279] hover:text-[#463C38]"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span>{r.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {role === "student" ? (
-              <>
+            <>
                 {/* Header */}
                 <div className="mb-6">
                   <h1 className="text-[28px] font-extrabold tracking-tight text-[#463C38] mb-1.5">
@@ -239,37 +212,29 @@ export default function Login({ role, mode: authMode }: LoginProps) {
                     );
                   })}
                 </div>
-              </>
-            ) : (
-              <div className="flex-1 flex flex-col items-center justify-center text-center py-10">
-                <div className="w-16 h-16 rounded-2xl bg-canyon/10 flex items-center justify-center mb-4">
-                  <Shield className="w-8 h-8 text-canyon" />
-                </div>
-                <h1 className="text-2xl font-extrabold tracking-tight text-[#463C38] mb-1.5">
-                  Property manager access
-                </h1>
-                <p className="text-[15px] text-[#8C8279] font-medium max-w-xs">
-                  Sign in to manage your hostels, bookings, and clients.
-                </p>
-              </div>
-            )}
+            </>
 
             {/* Bottom Buttons */}
             <div className="mt-auto pt-4 flex items-center space-x-4 w-full">
               <button
                 onClick={() => {
-                  if (role !== "student" || selectedInstitution) setStep("login");
+                  if (selectedInstitution) setStep("login");
                 }}
                 className={`flex-1 h-[52px] sm:h-12 w-full rounded-full font-bold text-[16px] sm:text-[14px] transition-all flex items-center justify-center shadow-md ${
-                  role !== "student" || selectedInstitution
+                  selectedInstitution
                     ? 'bg-canyon text-white hover:shadow-lg transform hover:-translate-y-0.5 cursor-pointer'
                     : 'bg-muted text-muted-foreground cursor-not-allowed opacity-70'
                 }`}
-                disabled={role === "student" && !selectedInstitution}
+                disabled={!selectedInstitution}
               >
                 Continue
               </button>
             </div>
+
+            <p className="mt-5 text-center text-[12px] font-medium text-[#8C8279]">
+              Run a hostel?{" "}
+              <Link to={ROUTES.manager.login} className="font-semibold text-canyon hover:underline cursor-pointer">Manager sign in</Link>
+            </p>
           </div>
         </div>
       </div>
