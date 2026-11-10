@@ -14,9 +14,17 @@
 // relative path would silently find nothing (and leave CONVEX_URL unset)
 // if the process is ever started from the repo root instead of server/.
 import dotenv from "dotenv";
+import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(here, "../.env.local") });
 dotenv.config({ path: path.resolve(here, "../.env") });
+
+// Node 20+ gives each address of a hostname only 250ms to connect before trying the next,
+// and fails with `fetch failed` / `AggregateError [ETIMEDOUT]` once all have timed out.
+// Convex Cloud resolves to several addresses and a normal home or Wi-Fi connection often
+// needs more than 250ms, which showed up as random 500s on any endpoint that calls Convex
+// (sign-in, password reset, ...) and as flaky tests. Allow a few seconds per address.
+net.setDefaultAutoSelectFamilyAttemptTimeout?.(3000);
