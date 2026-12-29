@@ -123,7 +123,8 @@ export const httpLogger = pinoHttp({
     if (res.statusCode >= 400) return "warn";
     return "info";
   },
-  customSuccessMessage: (req, res) => `${req.method} ${safePath(req.url)} ${res.statusCode}`,
-  customErrorMessage: (req, res) => `${req.method} ${safePath(req.url)} ${res.statusCode}`,
+  // originalUrl: inside a mounted router Express rewrites req.url to be relative to the mount point.
+  customSuccessMessage: (req, res) => `${req.method} ${safePath(req.originalUrl || req.url)} ${res.statusCode}`,
+  customErrorMessage: (req, res) => `${req.method} ${safePath(req.originalUrl || req.url)} ${res.statusCode}`,
   customProps: (req) => (req.user?.id ? { userId: req.user.id } : {}),
 });

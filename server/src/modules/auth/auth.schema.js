@@ -4,7 +4,7 @@ import { z } from "zod";
 export const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
 
-const email = z.string().trim().email();
+const email = z.string().trim().email("Enter a valid email address");
 const newPassword = z.string().min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`).max(PASSWORD_MAX);
 
 // Which sign-in page the person used. The server checks it against the kind of account.

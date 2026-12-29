@@ -90,6 +90,17 @@ describe("access log", () => {
     expect(entries[0].level).toBe(30);
   });
 
+  it("names the full path in the message, even inside a mounted router", async () => {
+    const app = express();
+    app.use(httpLogger);
+    const router = express.Router();
+    router.get("/things", (req, res) => res.json({ ok: true }));
+    app.use("/api", router);
+    await request(app).get("/api/things?x=1");
+    expect(parsed()[0].msg).toBe("GET /api/things 200");
+    expect(parsed()[0].req.path).toBe("/api/things");
+  });
+
   it("reuses a sane incoming request id and replaces a hostile one", async () => {
     const good = await request(buildApp()).get("/api/ok").set("X-Request-Id", "trace-abcdef123456");
     expect(good.headers["x-request-id"]).toBe("trace-abcdef123456");

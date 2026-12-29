@@ -83,6 +83,11 @@ export default function Login({ role, mode: authMode }: LoginProps) {
     setFormError(null);
     setWrongPortal(null);
     setSchoolMissing(false);
+    // The same rule the server enforces, shown here before anything is sent.
+    if (authMode === "signup" && password.length < 8) {
+      setFormError("Use at least 8 characters for your password.");
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -108,7 +113,10 @@ export default function Login({ role, mode: authMode }: LoginProps) {
       }
     } catch (err) {
       if (err instanceof ApiError) {
-        setFormError(err.message);
+        // A rejected form field carries a specific message; the generic one says nothing useful.
+        const fieldIssues = err.details?.errors;
+        const firstIssue = Array.isArray(fieldIssues) ? (fieldIssues[0] as { message?: string } | undefined)?.message : undefined;
+        setFormError(err.status === 400 && firstIssue ? firstIssue : err.message);
         // Wrong page for this kind of account: offer the right one.
         const useInstead = err.code === "WRONG_PORTAL" ? err.details?.useInstead : null;
         setWrongPortal(useInstead === "student" || useInstead === "manager" ? useInstead : null);
