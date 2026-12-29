@@ -42,10 +42,13 @@ export const signUpStudent = (email: string, password: string, name?: string) =>
     body: JSON.stringify({ email, password, name }),
   });
 
-export const signInEmail = (email: string, password: string) =>
+/** Which sign-in page is being used. The server refuses an account of another kind. */
+export type Portal = "student" | "manager" | "admin";
+
+export const signInEmail = (email: string, password: string, portal: Portal) =>
   apiFetch("/auth/sign-in/email", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, portal }),
   });
 
 // Explicit manager registration — the only path that grants HOSTEL_MANAGER.

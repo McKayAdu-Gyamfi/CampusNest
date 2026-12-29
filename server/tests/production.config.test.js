@@ -46,7 +46,7 @@ async function newAccount(email = `person${Math.random().toString(36).slice(2)}@
 }
 
 const signIn = (email, password = "correct-horse-battery") =>
-  request(app).post("/api/auth/sign-in/email").set("Origin", ORIGIN).set("X-Forwarded-For", "203.0.113.50").send({ email, password });
+  request(app).post("/api/auth/sign-in/email").set("Origin", ORIGIN).set("X-Forwarded-For", "203.0.113.50").send({ email, password, portal: "student" });
 
 describe("session cookie", () => {
   it("is Secure, HttpOnly, SameSite=Lax, __Secure- prefixed and shared across the cookie domain", async () => {
@@ -115,7 +115,7 @@ describe("CORS", () => {
 describe("origin guard on state-changing requests", () => {
   it("refuses a POST from a page on an unlisted origin, even a sibling subdomain", async () => {
     for (const origin of ["https://evil.example", "https://blog.kayacampus.example"]) {
-      const res = await request(app).post("/api/auth/sign-in/email").set("Origin", origin).send({ email: "a@b.c", password: "x" });
+      const res = await request(app).post("/api/auth/sign-in/email").set("Origin", origin).send({ email: "a@b.c", password: "x", portal: "student" });
       expect(res.status, origin).toBe(403);
       expect(res.body.code).toBe("ORIGIN_NOT_ALLOWED");
       expect(res.headers["set-cookie"]).toBeUndefined();
@@ -123,9 +123,9 @@ describe("origin guard on state-changing requests", () => {
   });
 
   it("lets the listed origin and origin-less (server to server) requests through", async () => {
-    const listed = await request(app).post("/api/auth/sign-in/email").set("Origin", ORIGIN).send({ email: "nobody@st.school.edu.gh", password: "whatever-123" });
+    const listed = await request(app).post("/api/auth/sign-in/email").set("Origin", ORIGIN).send({ email: "nobody@st.school.edu.gh", password: "whatever-123", portal: "student" });
     expect(listed.status).not.toBe(403);
-    const direct = await request(app).post("/api/auth/sign-in/email").send({ email: "nobody@st.school.edu.gh", password: "whatever-123" });
+    const direct = await request(app).post("/api/auth/sign-in/email").send({ email: "nobody@st.school.edu.gh", password: "whatever-123", portal: "student" });
     expect(direct.status).not.toBe(403);
   });
 
@@ -144,7 +144,7 @@ describe("client address", () => {
       .post("/api/auth/sign-in/email")
       .set("Origin", ORIGIN)
       .set("X-Forwarded-For", "6.6.6.6, 203.0.113.77")
-      .send({ email, password: "correct-horse-battery" });
+      .send({ email, password: "correct-horse-battery", portal: "student" });
     expect(res.status).toBe(200);
     const sessions = __db.session;
     expect(sessions.at(-1).ipAddress).toBe("203.0.113.77");
@@ -157,7 +157,7 @@ describe("rate limits follow the visitor, not the header", () => {
       .post("/api/auth/sign-in/email")
       .set("Origin", ORIGIN)
       .set("X-Forwarded-For", forwarded)
-      .send({ email: "nobody@st.school.edu.gh", password: "wrong-password-1" });
+      .send({ email: "nobody@st.school.edu.gh", password: "wrong-password-1", portal: "student" });
 
   it("with one trusted proxy, forging the left part of X-Forwarded-For does not reset the limit", async () => {
     const results = [];

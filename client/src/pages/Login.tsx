@@ -36,6 +36,8 @@ export default function Login({ role, mode: authMode }: LoginProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+  // Set when the account belongs to the other sign-in page, so the error can link to it.
+  const [wrongPortal, setWrongPortal] = useState<"student" | "manager" | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -73,6 +75,7 @@ export default function Login({ role, mode: authMode }: LoginProps) {
     e.preventDefault();
     if (isSubmitting) return; // guard against double-submit (Review Focus #5)
     setFormError(null);
+    setWrongPortal(null);
     setIsSubmitting(true);
 
     try {
@@ -82,7 +85,7 @@ export default function Login({ role, mode: authMode }: LoginProps) {
         if (role === "manager") await registerManager(email, password, fullName || undefined);
         else await signUpStudent(email, password, fullName || undefined);
       }
-      await signInEmail(email, password);
+      await signInEmail(email, password, role);
       const authedUser = await refetch();
       if (!authedUser) {
         setFormError("Signed in, but couldn't load your account. Please try again.");
@@ -99,6 +102,9 @@ export default function Login({ role, mode: authMode }: LoginProps) {
     } catch (err) {
       if (err instanceof ApiError) {
         setFormError(err.message);
+        // Wrong page for this kind of account: offer the right one.
+        const useInstead = err.code === "WRONG_PORTAL" ? err.details?.useInstead : null;
+        setWrongPortal(useInstead === "student" || useInstead === "manager" ? useInstead : null);
       } else {
         setFormError("Couldn't reach the server. Please try again.");
       }
@@ -562,6 +568,14 @@ export default function Login({ role, mode: authMode }: LoginProps) {
             {formError && (
               <p className="text-[13px] font-semibold text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
                 {formError}
+                {wrongPortal && (
+                  <>
+                    {" "}
+                    <Link to={authPath(wrongPortal, "signin")} className="underline font-bold">
+                      Go to the {wrongPortal} sign-in
+                    </Link>
+                  </>
+                )}
               </p>
             )}
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, ShieldCheck, Loader2 } from "lucide-react";
 import Logo from "@/components/Logo";
-import { signInEmail, signOutApi } from "@/lib/auth";
+import { signInEmail } from "@/lib/auth";
 import { ApiError } from "@/lib/apiClient";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSessionConfirmed } from "@/lib/useSessionConfirmed";
@@ -29,16 +29,10 @@ export default function AdminLogin() {
     if (busy) return;
     setBusy(true); setError(null);
     try {
-      await signInEmail(email, password);
+      // The server only opens a session here for an admin account; anyone else is refused with no hint.
+      await signInEmail(email, password, "admin");
       const me = await refetch();
       if (!me) { setError("Signed in, but couldn't load your account. Please try again."); return; }
-      if (me.role !== "admin") {
-        // Not staff: end the session we just opened and give nothing away.
-        await signOutApi().catch(() => undefined);
-        await refetch();
-        setError("These credentials don't have admin access.");
-        return;
-      }
       navigate(landingFor("admin", from), { replace: true });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Couldn't reach the server. Please try again.");

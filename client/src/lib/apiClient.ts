@@ -11,10 +11,16 @@ const reportsSessionLoss = (path: string) => !path.startsWith("/auth/") && !path
 
 export class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  /** Machine-readable reason from the server (for example WRONG_PORTAL, EMAIL_NOT_VERIFIED), when it gave one. */
+  code?: string;
+  /** Extra facts the server attached to the error (for example which sign-in page to use instead). */
+  details?: Record<string, unknown>;
+  constructor(status: number, message: string, code?: string, details?: Record<string, unknown>) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -22,6 +28,8 @@ interface ApiEnvelope<T> {
   success: boolean;
   data?: T;
   message?: string;
+  code?: string;
+  [extra: string]: unknown;
 }
 
 /**
@@ -54,7 +62,10 @@ export async function apiFetch<T = unknown>(path: string, options: RequestInit =
   }
 
   if (!res.ok) {
-    throw new ApiError(res.status, body.message || `Request failed (${res.status})`);
+    // Everything the server sent besides the usual envelope fields is kept as details.
+    const details: Record<string, unknown> = { ...body };
+    for (const key of ["success", "data", "message", "code"]) delete details[key];
+    throw new ApiError(res.status, body.message || `Request failed (${res.status})`, body.code, details);
   }
 
   return (body.data as T) ?? (body as unknown as T);

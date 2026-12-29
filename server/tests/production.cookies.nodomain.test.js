@@ -40,7 +40,7 @@ describe("session cookie without a shared domain", () => {
     const res = await request(app)
       .post("/api/auth/sign-in/email")
       .set("Origin", ORIGIN)
-      .send({ email: "solo@st.school.edu.gh", password: "correct-horse-battery" });
+      .send({ email: "solo@st.school.edu.gh", password: "correct-horse-battery", portal: "student" });
     expect(res.status).toBe(200);
     const cookie = res.headers["set-cookie"].find((c) => c.includes("session_token"));
     expect(cookie).toMatch(/^__Secure-better-auth\.session_token=/);
@@ -53,7 +53,7 @@ describe("session cookie without a shared domain", () => {
   it("uses the app built from the environment: two trusted proxies", async () => {
     // TRUST_PROXY=2 is read from the environment by the default app: the address two entries from the right is the visitor's
     const attempt = (forwarded) =>
-      request(app).post("/api/auth/sign-in/email").set("Origin", ORIGIN).set("X-Forwarded-For", forwarded).send({ email: "nobody@st.school.edu.gh", password: "wrong-password-1" });
+      request(app).post("/api/auth/sign-in/email").set("Origin", ORIGIN).set("X-Forwarded-For", forwarded).send({ email: "nobody@st.school.edu.gh", password: "wrong-password-1", portal: "student" });
     const statuses = [];
     for (let i = 0; i < 12; i += 1) statuses.push((await attempt(`1.1.1.${i}, 203.0.113.21, 10.9.9.9`)).status);
     expect(statuses[10]).toBe(429);

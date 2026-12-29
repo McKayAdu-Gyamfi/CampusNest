@@ -39,3 +39,28 @@ describe("apiFetch session loss", () => {
     expect(fired).toBe(0);
   });
 });
+
+describe("apiFetch errors", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("carries the server's reason code and any extra details", async () => {
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(403, { success: false, code: "WRONG_PORTAL", message: "Use the manager sign-in.", useInstead: "manager" })));
+    const error = (await apiFetch("/auth/sign-in/email", { method: "POST" }).catch((e: unknown) => e)) as ApiError;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(403);
+    expect(error.code).toBe("WRONG_PORTAL");
+    expect(error.message).toBe("Use the manager sign-in.");
+    expect(error.details).toEqual({ useInstead: "manager" });
+  });
+
+  it("works without a code", async () => {
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(500, { success: false, message: "Internal Server Error" })));
+    const error = (await apiFetch("/hostels").catch((e: unknown) => e)) as ApiError;
+    expect(error.code).toBeUndefined();
+    expect(error.details).toEqual({});
+  });
+});
