@@ -122,8 +122,8 @@ async function runTests() {
     await request('GET All Reviews', '/api/reviews', 'GET', studentCookie);
   }
 
-  fs.writeFileSync('test-results.md', `# Automated API Run Results\n\n${results.join('\n\n--- \n\n')}`);
-  console.log("Done! Results written to test-results.md");
+  fs.writeFileSync(new URL('../docs/logs/test-results.md', import.meta.url), `# Automated API Run Results\n\n${results.join('\n\n--- \n\n')}`);
+  console.log("Done! Results written to docs/logs/test-results.md");
 }
 
 runTests();

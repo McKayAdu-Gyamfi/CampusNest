@@ -71,9 +71,6 @@ Carine_Project/
     │   ├── app.js           # Express app instance and middleware bindings
     │   └── server.js        # Node.js cluster entry point
     ├── tests/               # Intgration test suites using Vitest & Supertest
-    ├── API_ENDPOINTS.md     # Granular mapping of all available REST endpoints
-    ├── TEST.md              # Postman Payload Templates for QA
-    ├── test-results.md      # Auto-generated Test Pipeline Results
     └── package.json         # Node dependencies and project scripts
 ```
 
@@ -143,7 +140,7 @@ From the `/server` directory, run the following scripts using `npm run <script>`
 ## 🌐 API Endpoints
 
 The API is highly structured using intuitive RESTful routing.
-For an exhaustive, exhaustive documentation of all routes, parameters, and payloads, reference the [API_ENDPOINTS.md](./server/API_ENDPOINTS.md) file.
+For an exhaustive, exhaustive documentation of all routes, parameters, and payloads, reference the [docs/api/API_ENDPOINTS.md](./docs/api/API_ENDPOINTS.md) file.
 
 **Primary Route Categories:**
 - 🔐 **Authentication:** `POST /api/auth/sign-in`, `POST /api/auth/sign-up`
@@ -171,10 +168,10 @@ These tests simulate routing interactions, verifying that private/managerial API
 
 ## 📚 Documentation & Resources
 
-If you are a frontend developer attempting to connect to this API, rely on the following supplemental markdown files embedded in the `/server` folder:
+If you are a frontend developer attempting to connect to this API, rely on the following documents in the [`docs/`](./docs/README.md) folder (start with its index):
 
-1. **`API_ENDPOINTS.md`**: Outlines all the system endpoints and expected request requirements per user RBAC role.
-2. **`TEST.md`**: Contains curated Postman Payloads and Raw JSON snippets that you can plug into Insomnia/Postman directly for rapid interface testing.
+1. **`docs/api/API_ENDPOINTS.md`**: Outlines all the system endpoints and expected request requirements per user RBAC role.
+2. **`docs/api/TEST.md`**: Contains curated Postman Payloads and Raw JSON snippets that you can plug into Insomnia/Postman directly for rapid interface testing.
 
 ---
 

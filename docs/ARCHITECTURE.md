@@ -11,8 +11,8 @@ approve listings and oversee the platform.
 
 This document explains how the system is put together and *why* it is put
 together that way. For the request-by-request API surface see
-[`server/API_ENDPOINTS.md`](server/API_ENDPOINTS.md); for how to run the test
-suite see [`server/TEST.md`](server/TEST.md).
+[`docs/api/API_ENDPOINTS.md`](api/API_ENDPOINTS.md); for how to run the test
+suite see [`docs/api/TEST.md`](api/TEST.md).
 
 ---
 

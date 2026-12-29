@@ -12,7 +12,7 @@ A module is finished only when all of these have happened, in this order:
 2. **Build** on a branch named `feat/<module>` (or `fix/<module>`), in small commits.
 3. **Module tests.** Unit and route tests for new code; a live check against the dev deployment for anything that touches Convex, payments or email.
 4. **Full-app regression** (section 4). The whole app is tested, not only the module.
-5. **Changelog.** Add an entry to `CHANGELOG.md` under `[Unreleased]`.
+5. **Changelog.** Add an entry to `docs/changelog/CHANGELOG.md` under `[Unreleased]`.
 6. **Analysis report** in `docs/reports/YYYY-MM-DD-<module>.md` (section 6).
 7. **Pull request** to `main`. CI green, reviewed, then merged. Delete the branch.
 
@@ -55,7 +55,7 @@ plain language. It contains:
 - [ ] `npm audit --omit=dev` has no new critical or high findings.
 - [ ] No secrets, no `.env` files (only `.env.example`), no build output, no files over 1 MB.
 - [ ] No dead code, commented-out blocks, stray debug logging or leftover TODOs without an issue.
-- [ ] Docs match the code: README, `ARCHITECTURE.md`, `.env.example`, API notes.
+- [ ] Docs match the code: README, `docs/ARCHITECTURE.md`, `.env.example`, API notes.
 - [ ] Changelog entry and analysis report written.
 - [ ] Anything that cannot be verified before deployment is on `docs/post-deployment-verification.md` (what to check, how, and what passing means) and linked from the report.
 

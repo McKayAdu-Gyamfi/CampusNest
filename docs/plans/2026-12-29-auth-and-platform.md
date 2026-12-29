@@ -65,7 +65,7 @@ Each is numbered so you can accept, change or drop them one by one.
 
 16. Replace the weak auth tests with real ones (wrong password gives 401, sign-up, sign-out clears the cookie, portal rules, school-email rule, verification gate, suspended accounts, role guards).
 17. A set of "production-like" tests start the app with `NODE_ENV=production`, `https` addresses and proxy headers, and assert the cookie attributes, CORS answers (allowed, denied, preflight), and per-visitor rate limits with forged `X-Forwarded-For` headers.
-18. `README`, `ARCHITECTURE.md` (auth section) and `.env.example` describe the real setup, including the hosting layout, the proxy setting and the school-email rule.
+18. `README`, `docs/ARCHITECTURE.md` (auth section) and `.env.example` describe the real setup, including the hosting layout, the proxy setting and the school-email rule.
 
 ## 4. Acceptance criteria
 
