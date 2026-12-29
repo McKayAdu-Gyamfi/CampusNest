@@ -12,7 +12,7 @@ import HostelCard from "@/components/HostelCard";
 import { useState } from "react";
 import { useHostels } from "@/contexts/HostelsContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { getInitials } from "@/lib/utils";
+import { getInitials, firstName } from "@/lib/utils";
 import { useToast } from "@/components/ui/toaster";
 import { formatRating } from "@/lib/hostels";
 
@@ -27,6 +27,8 @@ const getBadgeStyle = (availability: string) => {
 export default function Home() {
   const { toast } = useToast();
   const { user } = useAuth();
+  const greetingName = firstName(user?.name || user?.email);
+  const welcome = greetingName ? `Welcome back, ${greetingName}` : "Welcome back";
   const navigate = useNavigate();
   const openHostel = (id: string) => navigate(ROUTES.student.hostel(id));
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -88,7 +90,7 @@ export default function Home() {
           />
           <div className="relative z-10">
             <p className="text-[11px] font-extrabold tracking-[0.2em] text-[#C56A30] uppercase mb-2">
-              WELCOME BACK
+              {welcome}
             </p>
             <h1 className="text-white text-[26px] font-extrabold leading-tight tracking-tight mb-5">
               Find your perfect room
@@ -111,7 +113,7 @@ export default function Home() {
           />
           <div className="relative z-10 max-w-xl">
             <p className="text-[12px] font-bold tracking-[0.2em] text-[#C56A30] uppercase mb-3">
-              WELCOME BACK, SARAH
+              {welcome}
             </p>
             <h1 className="text-white text-[48px] font-extrabold leading-[1.1] tracking-tight mb-8">
               Find your perfect room
