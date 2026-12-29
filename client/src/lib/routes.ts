@@ -29,6 +29,8 @@ export const ROUTES = {
     // Shared by students and managers (`?role=manager` returns to the manager sign-in).
     forgotPassword: "/forgot-password",
     resetPassword: "/reset-password",
+    // Where the emailed verification link lands (the server redirects here after checking it).
+    verifyEmail: "/verify-email",
   },
   manager: {
     login: "/manager/login",
@@ -86,7 +88,7 @@ export function roleOfPath(path: string): FrontendRole {
 
 const AUTH_PATHS = new Set<string>([
   ROUTES.student.login, ROUTES.student.signup, ROUTES.manager.login, ROUTES.manager.signup, ROUTES.admin.login,
-  ROUTES.student.forgotPassword, ROUTES.student.resetPassword,
+  ROUTES.student.forgotPassword, ROUTES.student.resetPassword, ROUTES.student.verifyEmail,
 ]);
 
 /**

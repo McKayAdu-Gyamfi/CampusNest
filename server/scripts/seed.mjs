@@ -112,18 +112,18 @@ async function main() {
 
   const manager = await signUp(MANAGER);
   await patchProfile(MANAGER.email, manager.id, {
-    user_type: "HOSTEL_MANAGER", profile_complete: true, payment_details: "Demo Bank 0123456789",
+    user_type: "HOSTEL_MANAGER", profile_complete: true, emailVerified: true, payment_details: "Demo Bank 0123456789",
   });
   console.log(`  manager: ${MANAGER.email} / ${MANAGER.password}`);
 
   const student = await signUp(STUDENT);
   await patchProfile(STUDENT.email, student.id, {
-    user_type: "STUDENT", profile_complete: true, student_id: "UG-2026-0042", course: "Computer Science",
+    user_type: "STUDENT", profile_complete: true, emailVerified: true, student_id: "UG-2026-0042", course: "Computer Science",
   });
   console.log(`  student: ${STUDENT.email} / ${STUDENT.password}`);
 
   const admin = await signUp(ADMIN);
-  await patchProfile(ADMIN.email, admin.id, { user_type: "ADMIN", profile_complete: true });
+  await patchProfile(ADMIN.email, admin.id, { user_type: "ADMIN", profile_complete: true, emailVerified: true });
   console.log(`  admin:   ${ADMIN.email} / ${ADMIN.password}  (approves hostels via PATCH /api/hostels/:id/status)`);
 
   const unity = await cm(api.hostels.create, {

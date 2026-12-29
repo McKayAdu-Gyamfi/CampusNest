@@ -40,6 +40,7 @@ const HostelDetail = React.lazy(() => import("./pages/HostelDetail"));
 const NotFound = React.lazy(() => import("./pages/NotFound"));
 const ForgotPassword = React.lazy(() => import("./pages/ForgotPassword"));
 const ResetPassword = React.lazy(() => import("./pages/ResetPassword"));
+const VerifyEmail = React.lazy(() => import("./pages/VerifyEmail"));
 const AdminLogin = React.lazy(() => import("./pages/AdminLogin"));
 
 const AdminLayout = React.lazy(() => import("./components/AdminLayout"));
@@ -130,6 +131,7 @@ export default function App() {
         <Route path="manager/signup" element={<Login key="manager" role="manager" mode="signup" />} />
         <Route path="forgot-password" element={<ForgotPassword />} />
         <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="verify-email" element={<VerifyEmail />} />
         <Route path="admin/login" element={<AdminLogin />} />
 
         {/* ── Old URLs keep working ── */}

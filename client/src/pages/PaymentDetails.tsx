@@ -2,6 +2,7 @@ import { ArrowLeft, ChevronRight, Lock, Moon } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import { Card } from "@/components/ui/card";
 import SelectedUnitCard from "@/components/SelectedUnitCard";
+import VerifyEmailBanner from "@/components/VerifyEmailBanner";
 import BookingProgress from "@/components/BookingProgress";
 import { useTheme } from "@/components/theme-provider";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -64,6 +65,8 @@ function PaymentStep() {
 
   const pending = getPendingPayment(user?.id);
   const missing = missingProfileFields(user?.details, "STUDENT");
+  // The server refuses to start a payment or a booking until the email is verified.
+  const unverified = !!user && user.role === "student" && !user.emailVerified;
 
   const goCompleteProfile = () =>
     navigate(ROUTES.student.settings, { state: { returnTo: location.pathname, returnState: location.state } });
@@ -96,6 +99,11 @@ function PaymentStep() {
   const handleProcessPayment = async () => {
     if (isProcessing) return;
     // Never take money from someone whose booking the server will refuse.
+    if (unverified) {
+      toast("Verify your email before paying. We sent you a link, and you can ask for a new one at the top of this page.", "error");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (missing.length > 0) {
       toast(`Complete your profile before paying: ${missing.map((m) => m.label).join(", ")}.`, "error");
       goCompleteProfile();
@@ -118,6 +126,7 @@ function PaymentStep() {
 
   const handleFinishPending = async () => {
     if (!pending || isProcessing) return;
+    if (unverified) { toast("Verify your email to finish this booking. Your payment is saved.", "error"); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     if (missing.length > 0) { goCompleteProfile(); return; }
     setIsProcessing(true);
     await finishBooking(pending.reference, undefined, { hostelId: pending.hostelId, price: pending.price });
@@ -159,6 +168,7 @@ function PaymentStep() {
       </div>
 
       <main className="max-w-6xl mx-auto px-6 pt-8">
+        <VerifyEmailBanner className="mb-8" />
         {pending && (
           <div className="mb-8 rounded-2xl border border-amber-300/60 bg-amber-50 text-amber-900 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
             <div>

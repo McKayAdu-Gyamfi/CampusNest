@@ -19,6 +19,7 @@ const TITLES: [RegExp, string][] = [
   [/^\/student\/signup$/, "Create your account"],
   [/^\/forgot-password$/, "Forgot password"],
   [/^\/reset-password$/, "Choose a new password"],
+  [/^\/verify-email$/, "Verify your email"],
   [/^\/manager\/login$/, "Manager sign in"],
   [/^\/manager\/signup$/, "Create a manager account"],
   [/^\/manager\/dashboard$/, "Manager dashboard"],

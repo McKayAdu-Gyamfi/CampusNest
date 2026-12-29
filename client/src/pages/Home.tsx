@@ -2,6 +2,7 @@ import { Star, Search } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import { setSavedIds } from "@/lib/savedHostels";
 import ProfileCompletionBanner from "@/components/ProfileCompletionBanner";
+import VerifyEmailBanner from "@/components/VerifyEmailBanner";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Link, useNavigate } from "react-router-dom";
 import TopNav from "@/components/TopNav";
@@ -73,10 +74,11 @@ export default function Home() {
           </Link>
         </div>
       </header>
-      <div className="hidden lg:block px-8 mb-4"><ProfileCompletionBanner /></div>
+      <div className="hidden lg:block px-8 mb-4 space-y-3"><VerifyEmailBanner /><ProfileCompletionBanner /></div>
 
       {/* Mobile Hero Section */}
       <section className="lg:hidden px-4 pt-20 pb-4 mb-2">
+        <VerifyEmailBanner className="mb-3" />
         <ProfileCompletionBanner className="mb-4" />
         <div className="relative w-full rounded-2xl overflow-hidden bg-gradient-to-br from-[#8C5B4F] to-[#5c3e35] p-6 text-white shadow-md">
           <div className="absolute inset-0 opacity-[0.08]"

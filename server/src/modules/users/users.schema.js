@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PASSWORD_MIN } from "../auth/auth.schema.js";
 
 // Optional free-text profile fields. Empty string clears the value.
 const text = (max = 120) => z.string().trim().max(max).optional();
@@ -45,7 +46,7 @@ export const completeManagerProfileSchema = z.object({
 export const createAdminSchema = z.object({
   body: z.object({
     email: z.string().email(),
-    password: z.string().min(6),
+    password: z.string().min(PASSWORD_MIN, `Password must be at least ${PASSWORD_MIN} characters`),
     name: z.string().optional()
   })
 });

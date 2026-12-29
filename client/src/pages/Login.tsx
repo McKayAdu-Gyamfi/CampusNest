@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSessionConfirmed } from "@/lib/useSessionConfirmed";
 import { getInitials } from "@/lib/utils";
 import { useComingSoon } from "@/contexts/ComingSoonContext";
+import VerifyEmailStep from "@/components/VerifyEmailStep";
 import { authPath, landingFor, ROUTES } from "@/lib/routes";
 
 // import { TygerAvatar } from 'tyger-avatar';
@@ -25,9 +26,12 @@ interface LoginProps {
   mode: "signin" | "signup";
 }
 
+/** Optional link (a form you create) where students can ask for their school to be added. */
+const SCHOOL_REQUEST_URL: string | undefined = import.meta.env.VITE_SCHOOL_REQUEST_URL || undefined;
+
 export default function Login({ role, mode: authMode }: LoginProps) {
   // Students pick their school first; managers go straight to the form.
-  const [step, setStep] = useState<"institution" | "login" | "avatar">(role === "student" ? "institution" : "login");
+  const [step, setStep] = useState<"institution" | "login" | "avatar" | "verify">(role === "student" ? "institution" : "login");
   const [selectedAvatar, setSelectedAvatar] = useState<string | null>(null);
   const [institutionQuery, setInstitutionQuery] = useState("");
   const [selectedInstitution, setSelectedInstitution] = useState("");
@@ -38,6 +42,8 @@ export default function Login({ role, mode: authMode }: LoginProps) {
   const [formError, setFormError] = useState<string | null>(null);
   // Set when the account belongs to the other sign-in page, so the error can link to it.
   const [wrongPortal, setWrongPortal] = useState<"student" | "manager" | null>(null);
+  // Set when a student's email is not from an onboarded school, so the error can offer to request it.
+  const [schoolMissing, setSchoolMissing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -76,6 +82,7 @@ export default function Login({ role, mode: authMode }: LoginProps) {
     if (isSubmitting) return; // guard against double-submit (Review Focus #5)
     setFormError(null);
     setWrongPortal(null);
+    setSchoolMissing(false);
     setIsSubmitting(true);
 
     try {
@@ -105,6 +112,7 @@ export default function Login({ role, mode: authMode }: LoginProps) {
         // Wrong page for this kind of account: offer the right one.
         const useInstead = err.code === "WRONG_PORTAL" ? err.details?.useInstead : null;
         setWrongPortal(useInstead === "student" || useInstead === "manager" ? useInstead : null);
+        setSchoolMissing(err.code === "SCHOOL_NOT_ONBOARDED");
       } else {
         setFormError("Couldn't reach the server. Please try again.");
       }
@@ -113,6 +121,8 @@ export default function Login({ role, mode: authMode }: LoginProps) {
     }
   };
 
+  const finishOnboarding = () => navigate(landingFor("student", from), { replace: true });
+
   const handleComplete = () => {
     // The avatar picker is cosmetic only — the account already exists by
     // this point (created during the signup call in handleLoginClick) —
@@ -120,17 +130,22 @@ export default function Login({ role, mode: authMode }: LoginProps) {
     if (selectedAvatar) {
       localStorage.setItem("userAvatar", selectedAvatar);
     }
-    navigate(landingFor("student", from), { replace: true });
+    // Last step of sign-up: confirm the email address (skippable; only paying needs it).
+    if (user?.emailVerified) {
+      finishOnboarding();
+      return;
+    }
+    setStep("verify");
   };
 
   // Already signed in: there's nothing to do here. (Not while submitting, so a
   // new student still gets to the avatar step.)
   // A user held in memory may be stale (the server can have dropped the session), so
   // confirm with the server before sending anyone into the app.
-  if (user?.id && !sessionConfirmed && step !== "avatar" && !isSubmitting) {
+  if (user?.id && !sessionConfirmed && step !== "avatar" && step !== "verify" && !isSubmitting) {
     return <div className="flex h-screen w-full items-center justify-center bg-background"><div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
-  if (user?.id && step !== "avatar" && !isSubmitting) {
+  if (user?.id && step !== "avatar" && step !== "verify" && !isSubmitting) {
     return <Navigate to={landingFor(user.role, from)} replace />;
   }
 
@@ -253,6 +268,8 @@ export default function Login({ role, mode: authMode }: LoginProps) {
       </div>
     );
   }
+
+  if (step === "verify") return <VerifyEmailStep onDone={finishOnboarding} />;
 
   if (step === "avatar") {
     return (
@@ -576,6 +593,14 @@ export default function Login({ role, mode: authMode }: LoginProps) {
                     </Link>
                   </>
                 )}
+                {schoolMissing && SCHOOL_REQUEST_URL && (
+                  <>
+                    {" "}
+                    <a href={SCHOOL_REQUEST_URL} target="_blank" rel="noopener noreferrer" className="underline font-bold">
+                      Ask us to add your school
+                    </a>
+                  </>
+                )}
               </p>
             )}
 
@@ -588,44 +613,6 @@ export default function Login({ role, mode: authMode }: LoginProps) {
               <span>{isSubmitting ? "Please wait…" : authMode === 'signup' ? 'Create account' : 'Sign in'}</span>
             </button>
           </form>
-
-          {/* Divider */}
-          <div className="flex items-center justify-center space-x-4 my-4">
-            <div className="h-px bg-[#E5E0D8] flex-1" />
-            <span className="text-xs text-[#8C8279] font-medium">or</span>
-            <div className="h-px bg-[#E5E0D8] flex-1" />
-          </div>
-
-          {/* SSO: Google for managers, Microsoft for students */}
-          {role === "manager" ? (
-            <button
-              type="button"
-              onClick={() => showComingSoon("Google sign-in")}
-              className="w-full bg-white border border-[#E5E0D8] shadow-sm hover:shadow-md hover:bg-[#F8F6F3] text-[#463C38] rounded-full h-11 flex items-center justify-center space-x-3 font-semibold text-[14px] transition-all cursor-pointer transform hover:-translate-y-0.5"
-            >
-              <svg className="w-4 h-4 mr-1" viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg">
-                <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.91C16.66 14.2 17.64 11.9 17.64 9.2z" />
-                <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.91-2.26c-.81.54-1.84.86-3.05.86-2.35 0-4.34-1.58-5.05-3.71H.98v2.33A9 9 0 0 0 9 18z" />
-                <path fill="#FBBC05" d="M3.95 10.71a5.41 5.41 0 0 1 0-3.42V4.96H.98a9 9 0 0 0 0 8.08l2.97-2.33z" />
-                <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .98 4.96l2.97 2.33C4.66 5.16 6.65 3.58 9 3.58z" />
-              </svg>
-              <span>Continue with Google</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => showComingSoon("Microsoft sign-in")}
-              className="w-full bg-white border border-[#E5E0D8] shadow-sm hover:shadow-md hover:bg-[#F8F6F3] text-[#463C38] rounded-full h-11 flex items-center justify-center space-x-3 font-semibold text-[14px] transition-all cursor-pointer transform hover:-translate-y-0.5"
-            >
-              <div className="grid grid-cols-2 gap-0.5 w-4 h-4 mr-1">
-                <div className="bg-[#F25022]" />
-                <div className="bg-[#7FBA00]" />
-                <div className="bg-[#00A4EF]" />
-                <div className="bg-[#FFB900]" />
-              </div>
-              <span>Continue with Microsoft</span>
-            </button>
-          )}
 
           {/* Footer Toggle */}
           <p className="text-center text-[12px] text-[#8C8279] mt-4 font-medium">

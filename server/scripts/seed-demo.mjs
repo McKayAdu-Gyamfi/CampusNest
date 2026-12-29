@@ -7,6 +7,7 @@ import { auth } from "../auth.js";
 import { cq, cm } from "../src/config/convexClient.js";
 import { api } from "../convex/_generated/api.js";
 
+// The demo addresses (.test) can never receive mail, so the accounts are marked verified.
 const MANAGER = { email: "manager@campusnest.test", password: "DemoManager123!", name: "Kwame Owusu" };
 const STUDENT = { email: "student@campusnest.test", password: "DemoStudent123!", name: "Ama Boateng" };
 
@@ -48,17 +49,17 @@ async function ensureUser({ email, password, name }, patch) {
 async function main() {
   assertDev();
   const manager = await ensureUser(MANAGER, {
-    name: MANAGER.name, user_type: "HOSTEL_MANAGER", profile_complete: true, payment_details: "MTN MoMo · 0245550100 · Kwame Owusu",
+    name: MANAGER.name, user_type: "HOSTEL_MANAGER", profile_complete: true, emailVerified: true, payment_details: "MTN MoMo · 0245550100 · Kwame Owusu",
     phone: "0245550100", business_name: "Dufie Annex Hostel", payout_method: "momo",
     momo_network: "MTN MoMo", momo_number: "0245550100",
   });
   const student = await ensureUser(STUDENT, {
-    name: STUDENT.name, user_type: "STUDENT", profile_complete: true, student_id: "UG-2026-0042", course: "Business",
+    name: STUDENT.name, user_type: "STUDENT", profile_complete: true, emailVerified: true, student_id: "UG-2026-0042", course: "Business",
     phone: "0200000042", institution: "Ashesi University", level: "300", gender: "Female",
     emergency_contact_name: "Yaa Boateng", emergency_contact_phone: "0200000043",
   });
 
-  await ensureUser(ADMIN, { name: ADMIN.name, user_type: "ADMIN", profile_complete: true });
+  await ensureUser(ADMIN, { name: ADMIN.name, user_type: "ADMIN", profile_complete: true, emailVerified: true });
 
   // Dufie Annex: reuse (and take over) an existing listing, else create it.
   const all = await cq(api.hostels.listApproved, {});

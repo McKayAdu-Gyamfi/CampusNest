@@ -55,12 +55,20 @@ This document lists all active API endpoints identified in the project, organize
 
 ## 🔐 Auth (`/api/auth`)
 Custom routes (handled before the BetterAuth wildcard, see `src/modules/auth/auth.routes.js`):
-- `POST /api/auth/register` : Explicit HOSTEL_MANAGER signup **(Public)**
-- `POST /api/auth/sign-up/email` : Create an account (starts as STUDENT; see `auth.js`) **(Public)**
-- `POST /api/auth/sign-in/email` : Sign in with email & password **(Public)**
+- `POST /api/auth/register` : Explicit HOSTEL_MANAGER signup, any email, password 8+ characters **(Public, limited to 5 an hour per address)**
+- `POST /api/auth/sign-up/email` : Student sign-up. The email must be on an onboarded school's domain (`403 SCHOOL_NOT_ONBOARDED` otherwise); sends the welcome and the verification email **(Public, 5 an hour per address)**
+- `POST /api/auth/sign-in/email` : Sign in. Body `{ email, password, portal }` where `portal` is `student`, `manager` or `admin` (the page used). An account of another kind is refused with `403 WRONG_PORTAL` and gets no cookie **(Public, 10 per 15 minutes per address)**
 - `POST /api/auth/sign-out` : Sign out **(Public)**
+- `POST /api/auth/resend-verification` : Email a new verification link to the signed-in student **(Requires Auth, 5 an hour per person)**
+- `GET /api/auth/verify-email?token=...&callbackURL=...` : Opens the emailed link, verifies the address, redirects to the web app's `/verify-email` **(Public, served by BetterAuth)**
+- `POST /api/auth/send-verification-email` : closed (always 404); use `resend-verification`
+- `POST /api/auth/request-password-reset`, `POST /api/auth/reset-password` : Forgot-password flow (limited, see the status report)
 
-All other `/api/auth/*` paths (session lookup, etc.) are handled by the **BetterAuth** node handler directly. Microsoft SSO has been officially removed; all users authenticate via local email/password.
+Every response carries an `X-Request-Id` header. State-changing requests (POST, PUT, PATCH, DELETE) from an `Origin` that is not in `CORS_ORIGIN` are refused with `403 ORIGIN_NOT_ALLOWED`.
+
+`POST /api/payments/initialize` and `POST /api/bookings` need a verified email for students (`403 EMAIL_NOT_VERIFIED`).
+
+All other `/api/auth/*` paths (session lookup, etc.) are handled by the **BetterAuth** node handler directly. There is no social sign-in (Google, Microsoft); all users authenticate with email and password.
 
 ## 🖼️ Panorama pipeline (`temp-pano-api`)
 `POST /api/rooms/:id/tours/generate` is the only entry point into this pipeline from the app. This server calls the separate `temp-pano-api` microservice (a FastAPI service, deployed independently) server-to-server, authenticated with a shared `X-Internal-Key` header. Requires `PANO_API_URL` and `PANO_API_KEY` (matching that service's `INTERNAL_API_KEY`) set in this server's environment. The client never talks to `temp-pano-api` directly.

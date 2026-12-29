@@ -72,6 +72,10 @@ export const requestPasswordReset = (email: string, role: "student" | "manager" 
 export const resetPassword = (token: string, newPassword: string) =>
   apiFetch("/auth/reset-password", { method: "POST", body: JSON.stringify({ token, newPassword }) });
 
+/** Asks for a new verification email for the signed-in student. */
+export const resendVerification = () =>
+  apiFetch<{ sent?: boolean; alreadyVerified?: boolean }>("/auth/resend-verification", { method: "POST", body: "{}" });
+
 export const signOutApi = () => apiFetch("/auth/sign-out", { method: "POST" });
 
 export const getMe = () => apiFetch<BackendUser>("/users/me");

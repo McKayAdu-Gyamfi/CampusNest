@@ -103,10 +103,12 @@ Three details in that chain matter more than they look:
 would consume it and break every auth route. If you add global middleware,
 mind which side of `app.use("/api/auth", authRouter)` it lands on.
 
-**Rate limiting is per-route, not global.** `signInLimiter` and
-`registrationLimiter` from `middlewares/rateLimit.middleware.js` are applied
-only to sign-in and registration in `auth.routes.js`. Nothing else is rate
-limited.
+**Rate limiting is per-route, not global.** The limiters in
+`middlewares/rateLimit.middleware.js` (sign-in, sign-up, password reset and
+reset confirmation, resend-verification) are applied to those routes in
+`auth.routes.js`. Nothing else is rate limited. They count per visitor
+address, which depends on `TRUST_PROXY` (see "Sign-in rules, cookies and
+hosting" in §3).
 
 **`validateRequest` replaces the body.** It assigns Zod's *parsed* output back
 onto `req.body`. Because `z.object` strips unknown keys, the HTTP layer is a
@@ -171,6 +173,57 @@ no in-app way to create the first one. Since hostel approval is admin-only and
 new hostels start `PENDING`, nothing can go live until an admin exists. The
 seed script creates one (§8); otherwise promote a user from the Convex
 dashboard.
+
+### Sign-in rules, cookies and hosting
+
+**Sign-in pages.** `POST /api/auth/sign-in/email` takes a `portal`
+(`student`, `manager` or `admin`: the page the person used). After the password
+checks out, an account of another kind is refused with `403 WRONG_PORTAL`: the
+session that was just opened is deleted and no cookie is sent. Student and
+manager pages are told which page to use; the admin page and staff accounts get
+a generic message and no hint.
+
+**Students sign up with their school email.** `POST /api/auth/sign-up/email`
+checks the email's domain against `schools.email_domain` (exact match, managed
+on the admin Schools page) and refuses with `SCHOOL_NOT_ONBOARDED` otherwise.
+Managers register through `/api/auth/register` and are not restricted.
+
+**Email verification.** Students can sign in unverified, but
+`requireVerifiedEmail` blocks `POST /api/payments/initialize` and
+`POST /api/bookings` until `emailVerified` is true (`403 EMAIL_NOT_VERIFIED`).
+Sign-up emails a signed 24-hour link; `POST /api/auth/resend-verification`
+sends another. The link goes to `GET /api/auth/verify-email`, which verifies the
+address and redirects to the web app's `/verify-email` page. better-auth's own
+public `/send-verification-email` is closed so it cannot mail arbitrary people.
+
+**The client's address.** `TRUST_PROXY` is the number of reverse proxies in
+front of the server. Express derives `req.ip` from it, and
+`trustedClientAddress` writes that value back into `X-Forwarded-For`, because
+better-auth would otherwise take the first (visitor-supplied) entry. All
+limiters and the session's stored address therefore agree and cannot be forged.
+Production refuses to start without `TRUST_PROXY` set.
+
+**Cookie and cross-origin layout.** The session cookie is `HttpOnly`,
+`SameSite=Lax`, and in production `Secure` with the `__Secure-` name prefix.
+Two supported layouts:
+
+| Layout | Settings | Notes |
+|---|---|---|
+| Web app and API on subdomains of one domain you own (`app.` and `api.`) | `COOKIE_DOMAIN=yourdomain.com`, `CORS_ORIGIN=https://app.yourdomain.com`, `TRUST_PROXY=1` (API behind one host proxy) | Cookies are first-party and shared. The target layout |
+| Web host forwards `/api` to the API host (the browser only sees one address) | No `COOKIE_DOMAIN`, `VITE_API_URL=/api`, `CORS_ORIGIN` is the web address, `TRUST_PROXY=2` | Works on default `vercel.app` / `onrender.com` addresses |
+
+A web app and an API on unrelated sites do not work with a `Lax` cookie. The
+proxy hop counts above are starting points: measure them on the real hosts.
+`requireTrustedOrigin` refuses state-changing requests from any `Origin` not in
+`CORS_ORIGIN` (a cookie shared across subdomains is also sent from sibling
+subdomains).
+
+**Start-up checks and logging.** `config/env.js` validates the settings;
+production exits with a clear message instead of starting half-configured.
+`config/logger.js` is the one logger (pino): JSON in production, an `X-Request-Id`
+on every response, one access line per request, and no cookies, tokens, emails
+or secrets in any line (a final scrub removes the values of the server's own
+secrets). Use `logFor(req)` inside a request.
 
 ---
 

@@ -47,6 +47,7 @@ vi.mock("../src/utils/mailer.js", async (importOriginal) => {
 
 const { default: app } = await import("../src/app.js");
 const { __db } = await import("../auth-convex-adapter.js");
+const { cm } = await import("../src/config/convexClient.js");
 
 const PASSWORD = "correct-horse-battery";
 let visitor = 0;
@@ -256,6 +257,19 @@ describe("an unverified student cannot pay or book", () => {
 
     const booking = await request(app).post("/api/bookings").set("Cookie", cookie).send({});
     expect(booking.body.code).not.toBe("EMAIL_NOT_VERIFIED");
+  });
+
+  it("cannot be skipped by marking oneself verified through the profile update", async () => {
+    const { cookie } = await signedInStudent();
+    cm.mockClear();
+    const res = await request(app).patch("/api/users/me").set("Cookie", cookie).send({ emailVerified: true, name: "Ama" });
+    expect(res.status).not.toBe(403);
+    const patches = cm.mock.calls.map(([, args]) => args?.patch).filter(Boolean);
+    expect(patches.length).toBeGreaterThan(0);
+    for (const patch of patches) expect(patch).not.toHaveProperty("emailVerified");
+    // and the gate still holds
+    const pay = await request(app).post("/api/payments/initialize").set("Cookie", cookie).send({ amount: 100 });
+    expect(pay.body.code).toBe("EMAIL_NOT_VERIFIED");
   });
 
   it("does not apply to managers", async () => {

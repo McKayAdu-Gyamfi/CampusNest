@@ -16,7 +16,7 @@ describe("landingFor (where to go after signing in)", () => {
   });
 
   it("never sends someone back to a sign-in page (no redirect loop)", () => {
-    for (const p of [ROUTES.student.login, ROUTES.student.signup, ROUTES.manager.login, ROUTES.manager.signup, ROUTES.admin.login]) {
+    for (const p of [ROUTES.student.login, ROUTES.student.signup, ROUTES.manager.login, ROUTES.manager.signup, ROUTES.admin.login, ROUTES.student.verifyEmail]) {
       expect(landingFor(roleOfPath(p), p)).toBe(ROLE_HOME[roleOfPath(p)]);
     }
   });
