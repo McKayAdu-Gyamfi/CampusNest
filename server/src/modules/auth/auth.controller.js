@@ -49,6 +49,7 @@ export const signUp = async (req, res, next) => {
     const { email, password, name } = req.body;
     const response = await auth.api.signUpEmail({
       body: { email, password, name: name || email.split("@")[0] },
+      headers: req.headers,
       asResponse: true
     });
 
@@ -75,6 +76,7 @@ export const signIn = async (req, res, next) => {
     const { email, password } = req.body;
     const response = await auth.api.signInEmail({
       body: { email, password },
+      headers: req.headers,
       asResponse: true
     });
 

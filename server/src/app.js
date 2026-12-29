@@ -19,49 +19,67 @@ import auditRouter from "./modules/audit/audit.routes.js";
 import statsRouter from "./modules/stats/stats.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
 import { httpLogger } from "./config/logger.js";
+import { parseOrigins, parseTrustProxy } from "./config/env.js";
+import { trustedClientAddress, requireTrustedOrigin } from "./middlewares/security.middleware.js";
 
-const app = express();
+/**
+ * Builds the Express app. Options exist so tests can build the app with production-like settings;
+ * the server itself uses the defaults, which read the environment.
+ *
+ * @param {{ trustProxy?: number, origins?: string[] }} [options]
+ */
+export function createApp(options = {}) {
+  const trustProxy = options.trustProxy ?? parseTrustProxy(process.env.TRUST_PROXY) ?? 0;
+  const origins = options.origins ?? parseOrigins(process.env.CORS_ORIGIN);
 
-// First, so every request (including refused ones) gets an id and one access-log line.
-app.use(httpLogger);
-app.use(helmet());
-// CORS_ORIGIN supports a comma-separated allowlist (e.g. for a prod domain
-// alongside a staging one). Defaults to the actual Vite dev server port —
-// this was previously hardcoded to :3000, which doesn't match the frontend
-// (Vite's default :5173) at all, silently breaking cross-origin requests
-// with credentials in local dev.
-const allowedOrigins = (process.env.CORS_ORIGIN || "http://localhost:5173")
-  .split(",")
-  .map((o) => o.trim());
-app.use(cors({
-  origin: allowedOrigins,
-  credentials: true,
-}));
-// Custom Auth Routes (must be before Better Auth wildcard)
-app.use("/api/auth", authRouter);
+  const app = express();
 
-// Better Auth Route Handler 
-app.all(/\/api\/auth.*/, toNodeHandler(auth));
+  // How many reverse proxies stand between the internet and this server (0: none). It decides which
+  // address is treated as the visitor's, so rate limits are per person and cannot be forged.
+  app.set("trust proxy", trustProxy);
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+  // First, so every request (including refused ones) gets an id and one access-log line.
+  app.use(httpLogger);
+  app.use(helmet());
+  app.use(cors({
+    origin: origins,
+    credentials: true,
+    maxAge: 600,
+    exposedHeaders: ["X-Request-Id"],
+  }));
+  app.use(trustedClientAddress);
+  app.use(requireTrustedOrigin(origins));
 
-// Application Routes
-app.use("/api/hostels", hostelsRouter);
-app.use("/api/rooms", roomsRouter);
-app.use("/api/bookings", bookingsRouter);
-app.use("/api/complaints", complaintsRouter);
-app.use("/api/reviews", reviewsRouter);
-app.use("/api/users", usersRouter);
-app.use("/api/settings", settingsRouter);
-app.use("/api/schools", schoolsRouter);
-app.use("/api/stats", statsRouter);
-app.use("/api/payments", paymentsRouter);
-app.use("/api/notifications", notificationsRouter);
-app.use("/api/audit", auditRouter);
+  // Custom Auth Routes (must be before Better Auth wildcard)
+  app.use("/api/auth", authRouter);
 
-// Error Handling
-app.use(notFoundHandler);
-app.use(errorHandler);
+  // Better Auth Route Handler
+  app.all(/\/api\/auth.*/, toNodeHandler(auth));
+
+  app.use(express.json());
+  app.use(express.urlencoded({ extended: true }));
+
+  // Application Routes
+  app.use("/api/hostels", hostelsRouter);
+  app.use("/api/rooms", roomsRouter);
+  app.use("/api/bookings", bookingsRouter);
+  app.use("/api/complaints", complaintsRouter);
+  app.use("/api/reviews", reviewsRouter);
+  app.use("/api/users", usersRouter);
+  app.use("/api/settings", settingsRouter);
+  app.use("/api/schools", schoolsRouter);
+  app.use("/api/stats", statsRouter);
+  app.use("/api/payments", paymentsRouter);
+  app.use("/api/notifications", notificationsRouter);
+  app.use("/api/audit", auditRouter);
+
+  // Error Handling
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+const app = createApp();
 
 export default app;

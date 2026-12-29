@@ -6,6 +6,12 @@ import { api } from "./convex/_generated/api.js";
 import { passwordResetEmail, sendMail } from "./src/utils/mailer.js";
 import { canResetByEmail } from "./src/utils/passwordReset.js";
 import { logger } from "./src/config/logger.js";
+import { parseOrigins } from "./src/config/env.js";
+
+const isProduction = process.env.NODE_ENV === "production";
+// Set when the web app and the API are on subdomains of one domain (app.example.com, api.example.com):
+// the session cookie is then shared between them. Leave unset when the browser only talks to one address.
+const cookieDomain = (process.env.COOKIE_DOMAIN || "").trim().replace(/^\./, "") || undefined;
 
 export const auth = betterAuth({
 
@@ -15,9 +21,23 @@ export const auth = betterAuth({
   // ── Origins allowed to complete auth flows / receive session cookies ──
   // better-auth recommends setting this explicitly rather than relying only
   // on the app-level CORS allowlist in app.js.
-  trustedOrigins: (process.env.CORS_ORIGIN || "http://localhost:5173")
-    .split(",")
-    .map((o) => o.trim()),
+  trustedOrigins: parseOrigins(process.env.CORS_ORIGIN),
+
+  // ── Sessions and the cookie that carries them ───────────────
+  // A session lasts 7 days and is renewed (its expiry pushed out) at most once a day while it is in use.
+  session: {
+    expiresIn: 60 * 60 * 24 * 7,
+    updateAge: 60 * 60 * 24,
+  },
+  advanced: {
+    // Production: always Secure (and the __Secure- cookie name prefix), even behind a proxy that
+    // terminates https. Development over http://localhost keeps plain cookies.
+    useSecureCookies: isProduction,
+    // HttpOnly: page scripts cannot read the cookie. Lax: sent on same-site requests and top-level
+    // navigations, never on requests from other sites.
+    defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
+    ...(cookieDomain && { crossSubDomainCookies: { enabled: true, domain: cookieDomain } }),
+  },
 
   // ── Email/Password Authentication ─────────────
   emailAndPassword: {
