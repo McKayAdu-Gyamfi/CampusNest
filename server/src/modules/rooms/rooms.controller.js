@@ -3,6 +3,7 @@ import { api } from "../../../convex/_generated/api.js";
 import * as amenitiesService from "../amenities/Amenities.service.js";
 import { uploadImageToConvex, uploadLargeFileToConvex } from "../../utils/convexStorage.js";
 import { generateTiledTour, isPanoServiceConfigured } from "../../utils/panoService.js";
+import { logFor } from "../../config/logger.js";
 
 // GET /api/rooms?hostel_id=123
 export const getRooms = async (req, res, next) => {
@@ -204,7 +205,7 @@ export const generateRoomTour = async (req, res, next) => {
         configUrl = await generateTiledTour({ roomId: id, buffer: req.file.buffer, mimetype: req.file.mimetype, hotspots: parsedHotspots });
         mode = "tiled";
       } catch (e) {
-        console.warn("[Rooms Controller - generateRoomTour] Panorama service unavailable, storing a single image instead:", e.message);
+        logFor(req).warn({ err: e, roomId: id }, "panorama service unavailable, storing a single image instead");
       }
     }
 

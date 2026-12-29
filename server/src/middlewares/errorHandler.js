@@ -1,6 +1,9 @@
+import { logFor } from "../config/logger.js";
+
 export const errorHandler = (err, req, res, next) => {
-  console.error("Unhandled Error:", err);
-  
+  // Logged with the request id, so a user-visible failure can be traced to its log line.
+  logFor(req).error({ err }, "unhandled error");
+
   const statusCode = err.statusCode || 500;
   // Only deliberate application errors (those carrying their own statusCode)
   // may expose their message; anything else can contain internal detail or

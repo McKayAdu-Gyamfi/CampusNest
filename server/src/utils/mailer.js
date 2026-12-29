@@ -1,9 +1,10 @@
 import nodemailer from "nodemailer";
+import { logger } from "../config/logger.js";
 
 // Sends transactional email over SMTP (any provider: Brevo, SendGrid, Gmail app
 // password, Mailgun...). Configure with SMTP_HOST / SMTP_PORT / SMTP_USER /
 // SMTP_PASS and MAIL_FROM. Without SMTP_HOST nothing is sent: in development the
-// link is printed to the server console so the flow can still be tested; in
+// link is written to the server log so the flow can still be tested; in
 // production a warning is logged and the token is NEVER written to the logs.
 
 let transport;
@@ -19,14 +20,15 @@ export const isReservedAddress = (email) => /\.(test|invalid|localhost|example)$
 export async function sendMail({ to, subject, text, html, devNote }) {
   if (!smtpConfigured()) {
     if (process.env.NODE_ENV === "production") {
-      console.error(`[Mailer] SMTP is not configured: could not send "${subject}" to ${to}`);
+      logger.error({ subject }, "email not sent: SMTP is not configured");
     } else {
-      console.log(`[Mailer] SMTP not configured (dev). "${subject}" for ${to}${devNote ? `\n${devNote}` : ""}`);
+      // Development only: stands in for a real inbox so links (verify, reset) can be followed.
+      logger.info({ to, subject, devNote }, "email not sent (SMTP not configured, development only)");
     }
     return { sent: false };
   }
   if (isReservedAddress(to)) {
-    if (process.env.NODE_ENV !== "production") console.log(`[Mailer] Not sending "${subject}" to ${to}: reserved address${devNote ? `\n${devNote}` : ""}`);
+    if (process.env.NODE_ENV !== "production") logger.info({ to, subject, devNote }, "email not sent (reserved address, development only)");
     return { sent: false };
   }
   const port = Number(process.env.SMTP_PORT) || 587;

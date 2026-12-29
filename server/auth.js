@@ -5,6 +5,7 @@ import { cq } from "./src/config/convexClient.js";
 import { api } from "./convex/_generated/api.js";
 import { passwordResetEmail, sendMail } from "./src/utils/mailer.js";
 import { canResetByEmail } from "./src/utils/passwordReset.js";
+import { logger } from "./src/config/logger.js";
 
 export const auth = betterAuth({
 
@@ -28,7 +29,7 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
       if (!canResetByEmail(user)) {
-        console.warn("[Auth] Password reset requested for an account that can't reset by email; no email sent");
+        logger.warn("password reset requested for an account that cannot reset by email; no email sent");
         return;
       }
       // Deliberately not awaited, so sending (SMTP can take seconds) doesn't add to
@@ -36,7 +37,7 @@ export const auth = betterAuth({
       // minimum time (minResponseTime) so timing can't reveal which emails exist.
       const { subject, text, html } = passwordResetEmail({ name: user.name, url });
       sendMail({ to: user.email, subject, text, html, devNote: `Reset link: ${url}` })
-        .catch((e) => console.error("[Auth] Could not send the password reset email:", e.message));
+        .catch((err) => logger.error({ err }, "could not send the password reset email"));
     },
   },
 

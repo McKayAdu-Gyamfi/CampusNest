@@ -7,6 +7,7 @@ const { sendMailMock, createTransportMock } = vi.hoisted(() => {
 vi.mock("nodemailer", () => ({ default: { createTransport: createTransportMock } }));
 
 const { sendMail, passwordResetEmail } = await import("../src/utils/mailer.js");
+const { logger } = await import("../src/config/logger.js");
 const { canResetByEmail } = await import("../src/utils/passwordReset.js");
 
 const env = { ...process.env };
@@ -15,7 +16,7 @@ beforeEach(() => {
   delete process.env.SMTP_HOST; delete process.env.SMTP_USER; delete process.env.SMTP_PASS;
   process.env.NODE_ENV = "test";
 });
-afterEach(() => { process.env = { ...env }; vi.restoreAllMocks(); });
+afterEach(() => { process.env = { ...env }; vi.restoreAllMocks(); logger.level = "silent"; });
 
 describe("who can reset by email", () => {
   it("students and managers can; admins, suspended and unknown accounts can't", () => {
@@ -41,18 +42,21 @@ describe("password reset email", () => {
 
 describe("sendMail", () => {
   it("without SMTP it sends nothing; in development it prints the link, in production it never logs the token", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    logger.level = "info";
+    const lines = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => { lines.push(String(chunk)); return true; });
 
     expect(await sendMail({ to: "a@x.com", subject: "S", devNote: "Reset link: https://x/t=SECRET" })).toEqual({ sent: false });
-    expect(log.mock.calls.flat().join(" ")).toContain("SECRET");
+    expect(lines.join(" ")).toContain("SECRET");
     expect(createTransportMock).not.toHaveBeenCalled();
 
     process.env.NODE_ENV = "production";
-    log.mockClear();
+    lines.length = 0;
     await sendMail({ to: "a@x.com", subject: "S", devNote: "Reset link: https://x/t=SECRET" });
-    expect([...log.mock.calls, ...err.mock.calls].flat().join(" ")).not.toContain("SECRET");
-    expect(err).toHaveBeenCalled();
+    const production = lines.join(" ");
+    expect(production).not.toContain("SECRET");
+    expect(production).not.toContain("a@x.com");
+    expect(production).toContain("SMTP is not configured");
   });
 
   it("with SMTP configured it sends through the transport", async () => {

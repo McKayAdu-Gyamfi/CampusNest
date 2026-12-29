@@ -2,6 +2,7 @@ import { auth } from "../../../auth.js";
 import { cm } from "../../config/convexClient.js";
 import { api } from "../../../convex/_generated/api.js";
 import { emailWelcome } from "../../emails/events.js";
+import { logFor } from "../../config/logger.js";
 
 // POST /api/auth/register
 export const registerManager = async (req, res, next) => {
@@ -17,7 +18,7 @@ export const registerManager = async (req, res, next) => {
       }
     });
     if (response.error) {
-      console.error("[Auth Controller - registerManager] BetterAuth Error:", response.error.message);
+      logFor(req).warn({ reason: response.error.message }, "manager sign-up refused");
       return res.status(400).json({ success: false, message: response.error.message });
     }
 
@@ -31,16 +32,14 @@ export const registerManager = async (req, res, next) => {
     });
 
     if (!updatedUser) {
-      console.error("[Auth Controller - registerManager] Convex returned no user for id:", user.id);
+      logFor(req).error({ userId: user.id }, "newly registered manager could not be updated");
       throw new Error("Newly registered manager could not be updated");
     }
 
-    console.log("[Auth Controller - registerManager] Success for user:", updatedUser?.id);
     // Fire-and-forget: a slow or failing mail server must not affect sign-up.
     void emailWelcome({ name: updatedUser.name || name, email: updatedUser.email || email }, "manager");
     res.status(201).json({ success: true, data: updatedUser });
   } catch (err) {
-    console.error("[Auth Controller - registerManager] Catch Error:", err);
     next(err);
   }
 };
@@ -59,15 +58,13 @@ export const signUp = async (req, res, next) => {
     });
 
     const data = await response.json().catch(() => ({}));
-    if (response.status >= 400) console.error("[Auth] Sign Up error:", data);
+    if (response.status >= 400) logFor(req).warn({ status: response.status, code: data?.code }, "sign-up refused");
     else {
-      console.log("[Auth] Sign Up success for:", email);
       void emailWelcome({ name: data?.user?.name || name || email.split("@")[0], email: data?.user?.email || email }, "student");
     }
 
     res.status(response.status).json(data);
   } catch (err) {
-    console.error("[Auth Controller - signUp] Error:", err);
     next(err);
   }
 };
@@ -86,12 +83,10 @@ export const signIn = async (req, res, next) => {
     });
 
     const data = await response.json().catch(() => ({}));
-    if (response.status >= 400) console.error("[Auth] Sign In error:", data);
-    else console.log("[Auth] Sign In success for:", email);
+    if (response.status >= 400) logFor(req).warn({ status: response.status, code: data?.code }, "sign-in refused");
 
     res.status(response.status).json(data);
   } catch (err) {
-    console.error("[Auth Controller - signIn] Error:", err);
     next(err);
   }
 };
@@ -109,10 +104,8 @@ export const signOut = async (req, res, next) => {
     });
 
     const data = await response.json().catch(() => ({}));
-    console.log("[Auth] Sign Out complete");
     res.status(response.status).json(data);
   } catch (err) {
-    console.error("[Auth Controller - signOut] Error:", err);
     next(err);
   }
 };

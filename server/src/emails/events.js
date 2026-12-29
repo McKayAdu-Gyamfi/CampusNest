@@ -1,4 +1,5 @@
 import { cq } from "../config/convexClient.js";
+import { logger } from "../config/logger.js";
 import { api } from "../../convex/_generated/api.js";
 import { sendMail } from "../utils/mailer.js";
 import {
@@ -23,7 +24,7 @@ async function deliver(user, template, label) {
     if (user.suspended_at) return { sent: false };
     return await sendMail({ to: user.email, ...template, devNote: `[${label}]\n${template.text}` });
   } catch (err) {
-    console.error(`[Email] ${label} to ${user?.email} failed:`, err.message);
+    logger.error({ err, label, userId: user?.id }, "email failed");
     return { sent: false };
   }
 }
@@ -47,7 +48,7 @@ export async function emailWelcome(user, role) {
     const template = role === "manager" ? welcomeManagerEmail(user) : welcomeStudentEmail(user);
     return await deliver(user, template, `welcome:${role}`);
   } catch (err) {
-    console.error("[Email] welcome failed:", err.message);
+    logger.error({ err, label: "welcome" }, "email failed");
     return { sent: false };
   }
 }
@@ -75,7 +76,7 @@ export async function emailBookingCreated(bookingId) {
         : null,
     ]);
   } catch (err) {
-    console.error("[Email] booking created failed:", err.message);
+    logger.error({ err, label: "booking created" }, "email failed");
   }
 }
 
@@ -102,7 +103,7 @@ export async function emailBookingDecision(bookingId, { status, previous, byStud
       : bookingDeclinedEmail({ studentName: student.name, booking: facts, bookingId, declined: previous === "PENDING" });
     await deliver(student, template, status === "CONFIRMED" ? "booking:approved" : "booking:declined");
   } catch (err) {
-    console.error("[Email] booking decision failed:", err.message);
+    logger.error({ err, label: "booking decision" }, "email failed");
   }
 }
 
@@ -130,6 +131,6 @@ export async function emailEnquiryReply(complaint, reply) {
       "enquiry:reply",
     );
   } catch (err) {
-    console.error("[Email] enquiry reply failed:", err.message);
+    logger.error({ err, label: "enquiry reply" }, "email failed");
   }
 }

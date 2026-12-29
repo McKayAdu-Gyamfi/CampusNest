@@ -18,9 +18,12 @@ import notificationsRouter from "./modules/notifications/notifications.routes.js
 import auditRouter from "./modules/audit/audit.routes.js";
 import statsRouter from "./modules/stats/stats.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/errorHandler.js";
+import { httpLogger } from "./config/logger.js";
 
 const app = express();
 
+// First, so every request (including refused ones) gets an id and one access-log line.
+app.use(httpLogger);
 app.use(helmet());
 // CORS_ORIGIN supports a comma-separated allowlist (e.g. for a prod domain
 // alongside a staging one). Defaults to the actual Vite dev server port —
