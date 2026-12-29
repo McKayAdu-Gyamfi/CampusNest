@@ -14,7 +14,7 @@ const events = vi.hoisted(() => ({
 vi.mock("../src/config/convexClient.js", () => ({ cq: cqMock, cm: cmMock, ca: vi.fn() }));
 vi.mock("../src/modules/payments/payments.routes.js", () => ({ verifyTransaction: verifyMock, default: {} }));
 vi.mock("../src/emails/events.js", () => events);
-vi.mock("../auth.js", () => ({ auth: { api: { signUpEmail: signUpMock } } }));
+vi.mock("../auth.js", () => ({ auth: { api: { signUpEmail: signUpMock, sendVerificationEmail: vi.fn() } } }));
 
 import { createBooking, updateBookingStatus } from "../src/modules/bookings/bookings.controller.js";
 import { updateComplaintStatus } from "../src/modules/complaints/complaints.controller.js";
@@ -123,12 +123,23 @@ describe("welcome emails", () => {
   const authResponse = (status, json) => ({ status, headers: { forEach: () => {} }, json: async () => json });
 
   it("a student sign-up sends the student welcome", async () => {
+    cqMock.mockResolvedValue({ id: "school1", name: "Ashesi" }); // the school-email check
     signUpMock.mockResolvedValue(authResponse(200, { user: { id: "u1", name: "Ama Boateng", email: "ama@ashesi.edu.gh" } }));
     await signUp({ body: { email: "ama@ashesi.edu.gh", password: "longenough1", name: "Ama Boateng" } }, makeRes(), vi.fn());
     expect(events.emailWelcome).toHaveBeenCalledWith({ name: "Ama Boateng", email: "ama@ashesi.edu.gh" }, "student");
   });
 
+  it("a student whose school is not onboarded gets no account and no email", async () => {
+    cqMock.mockResolvedValue(null);
+    const res = makeRes();
+    await signUp({ body: { email: "ama@gmail.com", password: "longenough1" } }, res, vi.fn());
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(signUpMock).not.toHaveBeenCalled();
+    expect(events.emailWelcome).not.toHaveBeenCalled();
+  });
+
   it("a failed sign-up (e.g. email already used) sends nothing", async () => {
+    cqMock.mockResolvedValue({ id: "school1", name: "Ashesi" });
     signUpMock.mockResolvedValue(authResponse(422, { message: "User already exists" }));
     await signUp({ body: { email: "ama@ashesi.edu.gh", password: "longenough1" } }, makeRes(), vi.fn());
     expect(events.emailWelcome).not.toHaveBeenCalled();

@@ -44,3 +44,13 @@ export const registrationLimiter = rateLimit({
   ...base,
   message: { success: false, message: "Too many accounts created from this address. Please try again later." },
 });
+
+// Asking for another verification email: per signed-in person (not per address, because many students
+// share one campus network), so the endpoint cannot be used to flood one inbox.
+export const resendVerificationLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  limit: 5,
+  ...base,
+  keyGenerator: (req) => req.user?.id ?? "anonymous",
+  message: { success: false, message: "Too many verification emails requested. Please try again in an hour." },
+});

@@ -4,6 +4,7 @@ import { convexAdapter } from "./auth-convex-adapter.js";
 import { cq } from "./src/config/convexClient.js";
 import { api } from "./convex/_generated/api.js";
 import { passwordResetEmail, sendMail } from "./src/utils/mailer.js";
+import { verifyEmailEmail } from "./src/emails/templates.js";
 import { canResetByEmail } from "./src/utils/passwordReset.js";
 import { logger } from "./src/config/logger.js";
 import { parseOrigins } from "./src/config/env.js";
@@ -58,6 +59,24 @@ export const auth = betterAuth({
       const { subject, text, html } = passwordResetEmail({ name: user.name, url });
       sendMail({ to: user.email, subject, text, html, devNote: `Reset link: ${url}` })
         .catch((err) => logger.error({ err }, "could not send the password reset email"));
+    },
+  },
+
+  // ── Email verification ──────────────────────
+  // Students must verify before they can pay or book (see requireVerifiedEmail). The first email is sent by
+  // the sign-up route, and the app's "resend" button asks for another; better-auth's own public
+  // /send-verification-email path is closed (auth.routes.js) so it can't be used to mail other people.
+  // The link is a signed token valid for 24 hours; opening it again after verifying is harmless.
+  emailVerification: {
+    sendOnSignUp: false,
+    autoSignInAfterVerification: false,
+    expiresIn: 60 * 60 * 24,
+    sendVerificationEmail: async ({ user, url }) => {
+      if (!user?.email || user.suspended_at) return;
+      const { subject, text, html } = verifyEmailEmail({ name: user.name, email: user.email, url });
+      // Not awaited: a slow mail server must not slow the response.
+      sendMail({ to: user.email, subject, text, html, devNote: `Verification link: ${url}` })
+        .catch((err) => logger.error({ err }, "could not send the verification email"));
     },
   },
 

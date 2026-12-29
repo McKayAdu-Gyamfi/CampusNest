@@ -63,3 +63,21 @@ export const requireCompleteProfile = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * Students must have confirmed their email address before they can pay or book.
+ * (Managers and admins are not asked to.) Use after requireAuth.
+ */
+export const requireVerifiedEmail = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+  if (req.user.user_type === "STUDENT" && !req.user.emailVerified) {
+    return res.status(403).json({
+      success: false,
+      code: "EMAIL_NOT_VERIFIED",
+      message: "Please verify your email address first. We sent a link to your inbox, and you can ask for a new one in the app.",
+    });
+  }
+  next();
+};

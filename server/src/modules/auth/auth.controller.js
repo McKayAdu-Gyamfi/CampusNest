@@ -3,6 +3,7 @@ import { cq, cm } from "../../config/convexClient.js";
 import { api } from "../../../convex/_generated/api.js";
 import { emailWelcome } from "../../emails/events.js";
 import { logFor } from "../../config/logger.js";
+import { appUrl } from "../../emails/layout.js";
 
 // POST /api/auth/register
 export const registerManager = async (req, res, next) => {
@@ -43,10 +44,37 @@ export const registerManager = async (req, res, next) => {
     next(err);
   }
 };
-// POST /api/auth/sign-up/email
+/** Where the emailed verification link sends the person afterwards (a page in the web app). */
+const VERIFIED_PAGE = "/verify-email";
+
+/** Asks better-auth to email a verification link. Never throws: failing to send must not fail the caller. */
+async function startVerification(req, email) {
+  try {
+    await auth.api.sendVerificationEmail({ body: { email, callbackURL: appUrl(VERIFIED_PAGE) }, headers: req.headers });
+  } catch (err) {
+    logFor(req).error({ err }, "could not start email verification");
+  }
+}
+
+const emailDomain = (email) => String(email).slice(String(email).lastIndexOf("@") + 1).toLowerCase();
+
+// POST /api/auth/sign-up/email   (students)
+// Only an address on an onboarded school's domain may register. Managers register through
+// /api/auth/register and are not restricted. Existing accounts are not affected.
 export const signUp = async (req, res, next) => {
   try {
     const { email, password, name } = req.body;
+
+    const school = await cq(api.schools.findByEmailDomain, { domain: emailDomain(email) });
+    if (!school) {
+      logFor(req).info({ domain: emailDomain(email) }, "student sign-up refused: school not onboarded");
+      return res.status(403).json({
+        success: false,
+        code: "SCHOOL_NOT_ONBOARDED",
+        message: "Student accounts need your university email address, and your school isn't on KayaCampus yet.",
+      });
+    }
+
     const response = await auth.api.signUpEmail({
       body: { email, password, name: name || email.split("@")[0] },
       headers: req.headers,
@@ -61,10 +89,23 @@ export const signUp = async (req, res, next) => {
     const data = await response.json().catch(() => ({}));
     if (response.status >= 400) logFor(req).warn({ status: response.status, code: data?.code }, "sign-up refused");
     else {
+      // Fire-and-forget: a slow or failing mail server must not affect sign-up.
       void emailWelcome({ name: data?.user?.name || name || email.split("@")[0], email: data?.user?.email || email }, "student");
+      void startVerification(req, data?.user?.email || email);
     }
 
     res.status(response.status).json(data);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/auth/resend-verification   (signed in)
+export const resendVerification = async (req, res, next) => {
+  try {
+    if (req.user.emailVerified) return res.json({ success: true, data: { alreadyVerified: true } });
+    await startVerification(req, req.user.email);
+    res.json({ success: true, data: { sent: true } });
   } catch (err) {
     next(err);
   }

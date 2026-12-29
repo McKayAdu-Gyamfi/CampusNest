@@ -54,6 +54,26 @@ export function welcomeManagerEmail({ name, email }) {
   };
 }
 
+// ── Email verification ───────────────────────────────────────────────────────
+
+/** Sent after student sign-up, and again when they ask for a new link. */
+export function verifyEmailEmail({ name, email, url, expiresInHours = 24 }) {
+  return {
+    subject: "Verify your email for KayaCampus",
+    ...renderEmail({
+      preheader: "One tap to confirm your email so you can book and pay.",
+      heading: "Verify your email",
+      greeting: hi(name),
+      paragraphs: [
+        "Please confirm this email address. You need it verified to book and pay for a room, and it is how we reach you about your booking.",
+        `The link works for ${expiresInHours} hours. After that you can ask for a new one in the app.`,
+      ],
+      cta: { label: "Verify my email", url },
+      reason: `You're getting this because an account was created on KayaCampus with ${email}. If that wasn't you, you can ignore this email.`,
+    }),
+  };
+}
+
 // ── Payment / booking request ────────────────────────────────────────────────
 
 /** To the student, right after their booking request is created (usually with a payment). */

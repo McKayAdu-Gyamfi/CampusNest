@@ -10,6 +10,9 @@ const ORIGIN = "https://app.kayacampus.example";
 const saved = vi.hoisted(() => {
   const previous = { ...process.env };
   process.env.NODE_ENV = "production";
+  // vitest sets TEST=true, which makes better-auth believe it is in a test run and relax its own
+  // checks (callback URL validation among them). These tests are meant to behave like production.
+  delete process.env.TEST;
   process.env.BETTER_AUTH_URL = "https://api.kayacampus.example";
   process.env.BETTER_AUTH_SECRET = "Prod-like-secret-for-tests-0123456789abcdef";
   process.env.CORS_ORIGIN = "https://app.kayacampus.example";
@@ -24,6 +27,14 @@ vi.mock("../auth-convex-adapter.js", async () => {
   const db = { user: [], session: [], account: [], verification: [] };
   return { convexAdapter: () => memoryAdapter(db), __db: db };
 });
+const mails = vi.hoisted(() => []);
+vi.mock("../src/utils/mailer.js", async (importOriginal) => ({
+  ...(await importOriginal()),
+  sendMail: vi.fn(async (mail) => {
+    mails.push(mail);
+    return { sent: false };
+  }),
+}));
 vi.mock("../src/config/convexClient.js", () => ({
   cq: vi.fn(async () => ({ suspended: false })),
   cm: vi.fn(async () => ({})),
@@ -180,5 +191,33 @@ describe("rate limits follow the visitor, not the header", () => {
     // requests, so the limit is hit by the 11th at the latest and forged addresses never help
     expect(results.at(-1)).toBe(429);
     expect(results.filter((s) => s === 429).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe("email verification link", () => {
+  const verifyPath = async () => {
+    const email = `verify${Math.random().toString(36).slice(2)}@st.school.edu.gh`;
+    const res = await request(app).post("/api/auth/sign-up/email").set("Origin", ORIGIN).set("X-Forwarded-For", "203.0.113.60").send({ email, password: "correct-horse-battery", name: "Verifier" });
+    expect(res.status).toBe(200);
+    await vi.waitFor(() => expect(mails.some((m) => m.to === email && /Verification link/.test(m.devNote ?? ""))).toBe(true));
+    const link = mails.filter((m) => m.to === email && /Verification link/.test(m.devNote ?? "")).at(-1).devNote.replace("Verification link: ", "");
+    return { email, link, path: `${new URL(link).pathname}${new URL(link).search}` };
+  };
+
+  it("points at the API's public address and returns the person to the web app", async () => {
+    const { link, path } = await verifyPath();
+    expect(link.startsWith("https://api.kayacampus.example/api/auth/verify-email?token=")).toBe(true);
+    const res = await request(app).get(path);
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toMatch(/^https:\/\/app\.kayacampus\.example\/verify-email/);
+    expect(res.headers.location).not.toContain("error=");
+  });
+
+  it("refuses to redirect to a site that is not a trusted origin", async () => {
+    const { path } = await verifyPath();
+    const hostile = path.replace(/callbackURL=[^&]*/, `callbackURL=${encodeURIComponent("https://evil.example/phish")}`);
+    const res = await request(app).get(hostile);
+    expect(res.headers.location ?? "").not.toContain("evil.example");
+    expect(res.status).toBeGreaterThanOrEqual(400);
   });
 });

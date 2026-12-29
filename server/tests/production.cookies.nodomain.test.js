@@ -9,6 +9,9 @@ const ORIGIN = "https://myapp.vercel.example";
 const saved = vi.hoisted(() => {
   const previous = { ...process.env };
   process.env.NODE_ENV = "production";
+  // vitest sets TEST=true, which makes better-auth believe it is in a test run and relax its own
+  // checks (callback URL validation among them). These tests are meant to behave like production.
+  delete process.env.TEST;
   process.env.BETTER_AUTH_URL = "https://myapp.vercel.example";
   process.env.BETTER_AUTH_SECRET = "Prod-like-secret-for-tests-0123456789abcdef";
   process.env.CORS_ORIGIN = "https://myapp.vercel.example";

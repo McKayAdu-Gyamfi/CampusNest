@@ -1,6 +1,6 @@
 import { Router } from "express";
 import crypto from "node:crypto";
-import { requireAuth } from "../../middlewares/auth.middleware.js";
+import { requireAuth, requireVerifiedEmail } from "../../middlewares/auth.middleware.js";
 
 const router = Router();
 const PAYSTACK = "https://api.paystack.co";
@@ -35,7 +35,7 @@ const paystackEmail = (email) =>
 const CHANNELS = { momo: ["mobile_money"], card: ["card"] };
 
 // POST /api/payments/initialize  { amount (GHS), method?: "momo" | "card", metadata? }
-router.post("/initialize", requireAuth, async (req, res, next) => {
+router.post("/initialize", requireAuth, requireVerifiedEmail, async (req, res, next) => {
   try {
     const amount = Number(req.body.amount);
     if (!Number.isFinite(amount) || amount <= 0) {

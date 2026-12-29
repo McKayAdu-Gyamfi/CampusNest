@@ -27,7 +27,7 @@ vi.mock("../auth.js", () => ({
 const { default: app } = await import("../src/app.js");
 
 const as = (user_type) => {
-  session.user = user_type ? { id: `${user_type}-id`, user_type } : null;
+  session.user = user_type ? { id: `${user_type}-id`, user_type, emailVerified: true } : null;
 };
 
 beforeEach(() => {

@@ -51,6 +51,16 @@ export const list = secureQuery({}, async (ctx) => {
   return out;
 });
 
+// Is this an onboarded school's email domain? Checked when a student registers; exact match only,
+// so a school that issues student addresses on a subdomain (st.school.edu.gh) lists that domain.
+export const findByEmailDomain = secureQuery({ domain: v.string() }, async (ctx, { domain }) => {
+  const school = await ctx.db
+    .query("schools")
+    .withIndex("by_email_domain", (q: any) => q.eq("email_domain", normaliseDomain(domain)))
+    .first();
+  return school ? { id: school._id as string, name: school.name } : null;
+});
+
 export const create = secureMutation(
   { name: v.string(), location: v.string(), email_domain: v.string(), actorId: v.optional(v.string()) },
   async (ctx, { name, location, email_domain, actorId }) => {
